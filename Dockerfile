@@ -17,6 +17,7 @@ COPY app.py .
 COPY src/ ./src/
 COPY templates/ ./templates/
 COPY data/question_bank/ ./data/question_bank/
+COPY data/*.csv ./data/
 
 # Copy local model files
 COPY models/semantic_minilm/ ./models/semantic_minilm/
