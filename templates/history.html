@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIE Interview History</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fa;
+            margin: 0;
+            color: #172033;
+        }
+
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .aegie-sidebar {
+            width: 255px;
+            min-width: 255px;
+            background: #101d35;
+            color: white;
+            min-height: 100vh;
+            padding: 28px 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 8px 35px;
+        }
+
+        .brand-logo {
+            width: 43px;
+            height: 43px;
+            background: #3568d4;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .sidebar-brand h2 {
+            margin: 0;
+            font-size: 21px;
+        }
+
+        .sidebar-brand p {
+            margin: 5px 0 0;
+            color: #aab7cc;
+            font-size: 11px;
+        }
+
+        .sidebar-section {
+            color: #8393ad;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            padding: 0 12px 13px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 14px;
+            color: #c6d0df;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .sidebar-nav a:hover {
+            background: #1d3152;
+            color: white;
+        }
+
+        .sidebar-nav a.active {
+            background: #2856a6;
+            color: white;
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 19px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 20px 8px 5px;
+            border-top: 1px solid #293a55;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-indicator {
+            width: 9px;
+            height: 9px;
+            background: #36c98f;
+            border-radius: 50%;
+        }
+
+        .sidebar-footer strong {
+            display: block;
+            font-size: 12px;
+        }
+
+        .sidebar-footer small {
+            display: block;
+            margin-top: 5px;
+            color: #aab7cc;
+            font-size: 10px;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #172033;
+        }
+
+        .page-description {
+            color: #68758a;
+            font-size: 14px;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin: 25px 0;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #d7deea;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 12px 22px;
+            cursor: pointer;
+            background: #2856a6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4388;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            min-width: 750px;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e6eaf0;
+            padding: 14px 12px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f1f4f9;
+            color: #344258;
+        }
+
+        td a {
+            color: #2856a6;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        td a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            padding: 14px;
+            background: #f3f6fb;
+            border-radius: 6px;
+            margin-top: 15px;
+            color: #536176;
+            font-size: 13px;
+        }
+
+        @media (max-width: 850px) {
+            .aegie-sidebar {
+                width: 210px;
+                min-width: 210px;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .app-shell {
+                flex-direction: column;
+            }
+
+            .aegie-sidebar {
+                width: 100%;
+                min-width: 0;
+                min-height: auto;
+                padding: 15px;
+            }
+
+            .sidebar-brand {
+                padding-bottom: 15px;
+            }
+
+            .sidebar-nav {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .sidebar-footer {
+                display: none;
+            }
+
+            .main-content {
+                padding: 15px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+
+            form {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <div class="container">
+
+            <h1>Interview History</h1>
+
+            <p class="page-description">
+                Search and review recorded interview attempts using a participant ID.
+            </p>
+
+            <form action="{{ url_for('interview_history') }}" method="GET">
+                <input
+                    type="text"
+                    name="participant_id"
+                    value="{{ participant_id or '' }}"
+                    placeholder="Enter participant ID (example: P001)"
+                    required
+                >
+                <button type="submit">Search History</button>
+            </form>
+
+            {% if interviews %}
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Started Date</th>
+                            <th>Job Role</th>
+                            <th>Responses</th>
+                            <th>Collection Mode</th>
+                            <th>Status</th>
+                            <th>Results</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for interview in interviews %}
+                        <tr>
+                            <td>{{ interview.started_at or "Not available" }}</td>
+                            <td>{{ interview.job_role or "Not available" }}</td>
+                            <td>
+                                {{ interview.response_count or 0 }}
+                                /
+                                {{ interview.expected_count or 0 }}
+                            </td>
+                            <td>{{ interview.collection_mode or "Not available" }}</td>
+                            <td>{{ interview.status or "Unknown" }}</td>
+                            <td>
+                                <a href="{{ url_for('results', interview_id=interview.interview_id) }}">
+                                    Open Results
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% elif participant_id %}
+
+            <div class="message">
+                No interview history was found for participant ID {{ participant_id }}.
+            </div>
+
+            {% else %}
+
+            <div class="message">
+                Enter a participant ID above to search interview history.
+            </div>
+
+            {% endif %}
+
+            <p class="message">
+                Note: Participant ID lookup is not authentication or access control.
+                Do not use this page to expose confidential participant information.
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

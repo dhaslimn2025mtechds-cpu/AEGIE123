@@ -60,3 +60,4 @@ data/development_dataset.csv.before_transcript_recovery.bak
 templates/results.html.before_label_clarification.bak
 templates/results.html.before_threshold_wording.bak
 src/ai_annotation_ds_e03_backup.py
+templates/interview.html.backup

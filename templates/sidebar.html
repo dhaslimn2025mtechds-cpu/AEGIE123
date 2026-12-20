@@ -1,0 +1,57 @@
+
+<aside class="aegie-sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-logo">A</div>
+        <div>
+            <h2>AEGIE</h2>
+            <p>AI Interview Evaluation</p>
+        </div>
+    </div>
+
+    <div class="sidebar-section">MAIN MENU</div>
+
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('home') }}"
+           class="{% if request.endpoint == 'home' %}active{% endif %}">
+            <span class="nav-icon">⌂</span>
+            <span>Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('home') }}#start-interview">
+            <span class="nav-icon">＋</span>
+            <span>Start Interview</span>
+        </a>
+
+        <a href="{{ url_for('interview') }}"
+           class="{% if request.endpoint == 'interview' %}active{% endif %}">
+            <span class="nav-icon">◉</span>
+            <span>Interview</span>
+        </a>
+
+        <a href="{{ url_for('interview_history') }}"
+           class="{% if request.endpoint == 'interview_history' %}active{% endif %}">
+            <span class="nav-icon">◷</span>
+            <span>Interview History</span>
+        </a>
+
+        <a href="{{ url_for('results') }}"
+           class="{% if request.endpoint == 'results' %}active{% endif %}">
+            <span class="nav-icon">▤</span>
+            <span>Results</span>
+        </a>
+
+        <a href="{{ url_for('research_dashboard') }}"
+           class="{% if request.endpoint == 'research_dashboard' %}active{% endif %}">
+            <span class="nav-icon">▥</span>
+            <span>Research Dashboard</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="footer-indicator"></div>
+        <div>
+            <strong>AEGIE Research</strong>
+            <small>Development Prototype</small>
+        </div>
+    </div>
+</aside>

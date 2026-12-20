@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,6 +16,142 @@ body {
     font-family: Arial, Helvetica, sans-serif;
     background: linear-gradient(135deg, #eef4ff, #f8fafc, #eef7f4);
     color: #172033;
+}
+
+/* MAIN APPLICATION LAYOUT */
+
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* SIDEBAR */
+
+.aegie-sidebar {
+    width: 255px;
+    min-width: 255px;
+    background: #101d35;
+    color: white;
+    min-height: 100vh;
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 5px;
+    margin-bottom: 42px;
+}
+
+.brand-logo {
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: white;
+}
+
+.sidebar-brand h2 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: 1px;
+}
+
+.sidebar-brand p {
+    margin: 4px 0 0;
+    font-size: 10px;
+    color: #a8b8d0;
+}
+
+.sidebar-section {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    color: #8496b2;
+    padding: 0 12px;
+    margin-bottom: 13px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.sidebar-nav a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px 12px;
+    border-radius: 9px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.2s, color 0.2s;
+}
+
+.sidebar-nav a:hover {
+    background: #1e3355;
+    color: white;
+}
+
+.sidebar-nav a.active {
+    background: #2563eb;
+    color: white;
+}
+
+.nav-icon {
+    width: 21px;
+    text-align: center;
+    font-size: 18px;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    border-top: 1px solid #263b5b;
+    padding: 20px 8px 5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.footer-indicator {
+    width: 9px;
+    height: 9px;
+    background: #22c55e;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.sidebar-footer strong {
+    display: block;
+    font-size: 12px;
+}
+
+.sidebar-footer small {
+    display: block;
+    margin-top: 4px;
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+/* MAIN CONTENT */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .topbar {
@@ -35,6 +172,7 @@ body {
 }
 
 .container {
+    width: 100%;
     max-width: 1250px;
     margin: 28px auto;
     padding: 0 22px;
@@ -58,6 +196,7 @@ body {
     padding: 21px;
     box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
     border: 1px solid #e5eaf2;
+    overflow-wrap: anywhere;
 }
 
 .metric-label {
@@ -124,6 +263,45 @@ body {
     color: #64748b;
     font-size: 12px;
     padding: 28px;
+    margin-top: auto;
+}
+
+/* RESPONSIVE LAYOUT */
+
+@media (max-width: 850px) {
+    .app-shell {
+        flex-direction: column;
+    }
+
+    .aegie-sidebar {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        padding: 15px;
+    }
+
+    .sidebar-brand {
+        margin-bottom: 18px;
+    }
+
+    .sidebar-section {
+        display: none;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .sidebar-nav a {
+        padding: 9px 10px;
+        font-size: 11px;
+    }
+
+    .sidebar-footer {
+        display: none;
+    }
 }
 
 @media (max-width: 600px) {
@@ -131,8 +309,25 @@ body {
         padding: 23px 18px;
     }
 
+    .topbar h1 {
+        font-size: 22px;
+    }
+
     .container {
         padding: 0 14px;
+    }
+
+    .metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar-nav a {
+        font-size: 10px;
+        padding: 8px;
+    }
+
+    .nav-icon {
+        display: none;
     }
 }
 </style>
@@ -140,134 +335,148 @@ body {
 
 <body>
 
-<header class="topbar">
-    <h1>AEGIE Research Dashboard</h1>
-    <p>Phase II — AI-Assisted Annotation, Evaluation Features and Calibration Readiness</p>
-</header>
+<div class="app-shell">
 
-<main class="container">
+    {% include "sidebar.html" %}
 
-    <h2 class="section-title">Research Dataset Overview</h2>
+    <main class="main-content">
 
-    <section class="metrics">
+        <header class="topbar">
+            <h1>AEGIE Research Dashboard</h1>
+            <p>Phase II — AI-Assisted Annotation, Evaluation Features and Calibration Readiness</p>
+        </header>
 
-        <div class="card">
-            <div class="metric-label">Interview Responses</div>
-            <div class="metric-value">{{ total_responses }}</div>
-            <div class="metric-note">Development dataset records</div>
-        </div>
+        <main class="container">
 
-        <div class="card">
-            <div class="metric-label">Participants</div>
-            <div class="metric-value">{{ total_participants }}</div>
-            <div class="metric-note">Unique participant IDs</div>
-        </div>
+            <h2 class="section-title">Research Dataset Overview</h2>
 
-        <div class="card">
-            <div class="metric-label">AI Annotation Records</div>
-            <div class="metric-value">{{ total_ai_annotations }}</div>
-            <div class="metric-note">AI-assisted concept evidence</div>
-        </div>
+            <section class="metrics">
 
-        <div class="card">
-            <div class="metric-label">Evaluation Feature Records</div>
-            <div class="metric-value">{{ total_features }}</div>
-            <div class="metric-note">Stored feature records</div>
-        </div>
+                <div class="card">
+                    <div class="metric-label">Interview Responses</div>
+                    <div class="metric-value">{{ total_responses }}</div>
+                    <div class="metric-note">Development dataset records</div>
+                </div>
 
-    </section>
+                <div class="card">
+                    <div class="metric-label">Participants</div>
+                    <div class="metric-value">{{ total_participants }}</div>
+                    <div class="metric-note">Unique participant IDs</div>
+                </div>
 
-    <h2 class="section-title">Phase II Research Components</h2>
+                <div class="card">
+                    <div class="metric-label">AI Annotation Records</div>
+                    <div class="metric-value">{{ total_ai_annotations }}</div>
+                    <div class="metric-note">AI-assisted concept evidence</div>
+                </div>
 
-    <section class="metrics">
+                <div class="card">
+                    <div class="metric-label">Evaluation Feature Records</div>
+                    <div class="metric-value">{{ total_features }}</div>
+                    <div class="metric-note">Stored feature records</div>
+                </div>
 
-        <div class="card">
-            <div class="metric-label">AI-Assisted Annotation</div>
-            <div class="metric-value">{{ ai_annotation_status }}</div>
-            <span class="status ready">IMPLEMENTED</span>
-            <div class="metric-note">AI-generated annotations are stored separately.</div>
-        </div>
+            </section>
 
-        <div class="card">
-            <div class="metric-label">Human Review</div>
-            <div class="metric-value">{{ human_review_status }}</div>
-            <span class="status pending">PENDING</span>
-            <div class="metric-note">Genuine human ratings are not yet available.</div>
-        </div>
+            <h2 class="section-title">Phase II Research Components</h2>
 
-        <div class="card">
-            <div class="metric-label">Evaluation Features</div>
-            <div class="metric-value">{{ feature_status }}</div>
-            <span class="status ready">AVAILABLE</span>
-            <div class="metric-note">Feature extraction records are stored.</div>
-        </div>
+            <section class="metrics">
 
-        <div class="card">
-            <div class="metric-label">Calibration Model</div>
-            <div class="metric-value">{{ calibration_status }}</div>
-            <span class="status pending">NOT READY</span>
-            <div class="metric-note">Requires genuine human reference scores.</div>
-        </div>
+                <div class="card">
+                    <div class="metric-label">AI-Assisted Annotation</div>
+                    <div class="metric-value">{{ ai_annotation_status }}</div>
+                    <span class="status ready">IMPLEMENTED</span>
+                    <div class="metric-note">AI-generated annotations are stored separately.</div>
+                </div>
 
-        <div class="card">
-            <div class="metric-label">MLflow Tracking</div>
-            <div class="metric-value">{{ mlflow_status }}</div>
-            <span class="status inactive">CHECK CONNECTION</span>
-            <div class="metric-note">Tracking server availability must be verified.</div>
-        </div>
+                <div class="card">
+                    <div class="metric-label">Human Review</div>
+                    <div class="metric-value">{{ human_review_status }}</div>
+                    <span class="status pending">PENDING</span>
+                    <div class="metric-note">Genuine human ratings are not yet available.</div>
+                </div>
 
-    </section>
+                <div class="card">
+                    <div class="metric-label">Evaluation Features</div>
+                    <div class="metric-value">{{ feature_status }}</div>
+                    <span class="status ready">AVAILABLE</span>
+                    <div class="metric-note">Feature extraction records are stored.</div>
+                </div>
 
-    <h2 class="section-title">AI Annotation Review Status</h2>
+                <div class="card">
+                    <div class="metric-label">Calibration Model</div>
+                    <div class="metric-value">{{ calibration_status }}</div>
+                    <span class="status pending">NOT READY</span>
+                    <div class="metric-note">Requires genuine human reference scores.</div>
+                </div>
 
-    <section class="metrics">
+                <div class="card">
+                    <div class="metric-label">MLflow Tracking</div>
+                    <div class="metric-value">{{ mlflow_status }}</div>
+                    <span class="status inactive">CHECK CONNECTION</span>
+                    <div class="metric-note">Tracking server availability must be verified.</div>
+                </div>
 
-        <div class="card">
-            <div class="metric-label">Pending Human Review</div>
-            <div class="metric-value">{{ pending_annotations }}</div>
-        </div>
+            </section>
 
-        <div class="card">
-            <div class="metric-label">Human Scores Available</div>
-            <div class="metric-value">{{ human_scores }}</div>
-        </div>
+            <h2 class="section-title">AI Annotation Review Status</h2>
 
-        <div class="card">
-            <div class="metric-label">Calibrated Scores Available</div>
-            <div class="metric-value">{{ calibrated_scores }}</div>
-        </div>
+            <section class="metrics">
+                 <div class="card">
+                      <div class="metric-label">AI Reference Ratings (AI_REFERENCE)</div>
+                      <div class="metric-value">{{ total_ai_reference_ratings }}</div>
+                      <div class="metric-note">AI-generated reference ratings; not human validation.</div>
+                 </div>
+                <div class="card">
+                    <div class="metric-label">Pending Human Review</div>
+                    <div class="metric-value">{{ pending_annotations }}</div>
+                </div>
 
-    </section>
+                <div class="card">
+                    <div class="metric-label">Human Scores Available</div>
+                    <div class="metric-value">{{ human_scores }}</div>
+                </div>
 
-    <h2 class="section-title">Research Validation Status</h2>
+                <div class="card">
+                    <div class="metric-label">Calibrated Scores Available</div>
+                    <div class="metric-value">{{ calibrated_scores }}</div>
+                </div>
 
-    <section class="info">
+            </section>
 
-        <strong>Current implementation status</strong>
+            <h2 class="section-title">Research Validation Status</h2>
 
-        <ul>
-            <li>AI-assisted concept annotation infrastructure is implemented.</li>
-            <li>Evaluation feature storage is available.</li>
-            <li>Human annotation storage infrastructure is prepared.</li>
-            <li>Genuine human reference ratings are still required.</li>
-            <li>Calibrated scoring model training is pending.</li>
-            <li>Frozen TEST evaluation evidence is pending.</li>
-        </ul>
+            <section class="info">
 
-        <strong>Research limitation:</strong>
-        AI-generated semantic similarity evidence must not be interpreted as
-        independently verified technical correctness or human evaluation.
-        Prototype scores are not externally validated recruitment accuracy.
+                <strong>Current implementation status</strong>
 
-    </section>
+                <ul>
+                    <li>AI-assisted concept annotation infrastructure is implemented.</li>
+                    <li>Evaluation feature storage is available.</li>
+                    <li>Human annotation storage infrastructure is prepared.</li>
+                    <li>Genuine human reference ratings are still required.</li>
+                    <li>Calibrated scoring model training is pending.</li>
+                    <li>Frozen TEST evaluation evidence is pending.</li>
+                </ul>
 
-</main>
+                <strong>Research limitation:</strong>
+                AI-generated semantic similarity evidence must not be interpreted as
+                independently verified technical correctness or human evaluation.
+                Prototype scores are not externally validated recruitment accuracy.
 
-<footer class="footer">
-    AEGIE — Adaptive Agentic AI Based Voice Interview Evaluation
-    <br>
-    Phase II Research Prototype
-</footer>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            AEGIE — Adaptive Agentic AI Based Voice Interview Evaluation
+            <br>
+            Phase II Research Prototype
+        </footer>
+
+    </main>
+
+</div>
 
 </body>
 </html>

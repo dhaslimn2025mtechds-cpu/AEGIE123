@@ -202,6 +202,7 @@ else:
 DATASET_COLUMNS = [
 
     "sample_id",
+    "interview_id",
     "participant_id",
     "job_role",
 
@@ -235,6 +236,31 @@ DATASET_COLUMNS = [
     "aegie_next_difficulty"
 ]
 
+
+# Persistent interview-level metadata. Primary response data remains
+# in the active dataset; this file indexes attempts for the history page.
+INTERVIEW_HISTORY_PATH = os.path.join(
+    "data",
+    "interview_history.csv"
+)
+
+INTERVIEW_HISTORY_COLUMNS = [
+    "interview_id",
+    "participant_id",
+    "job_role",
+    "collection_mode",
+    "dataset_path",
+    "feature_store_path",
+    "started_at",
+    "completed_at",
+    "response_count",
+    "expected_count",
+    "status",
+    "stt_status",
+    "evaluation_status",
+    "adaptive_status",
+    "feedback_status",
+]
 
 # ============================================================
 # PARTICIPANT VALIDATION
@@ -351,6 +377,128 @@ def ensure_dataset_file(path):
             "Dataset schema upgraded:",
             path
         )
+
+
+def ensure_interview_history_file():
+    """Create or upgrade the interview-level history index."""
+
+    os.makedirs(
+        "data",
+        exist_ok=True
+    )
+
+    if not os.path.isfile(INTERVIEW_HISTORY_PATH):
+
+        pd.DataFrame(
+            columns=INTERVIEW_HISTORY_COLUMNS
+        ).to_csv(
+            INTERVIEW_HISTORY_PATH,
+            index=False
+        )
+
+        return
+
+    history_df = pd.read_csv(
+        INTERVIEW_HISTORY_PATH,
+        dtype=str
+    ).fillna("")
+
+    changed = False
+
+    for column in INTERVIEW_HISTORY_COLUMNS:
+
+        if column not in history_df.columns:
+
+            history_df[column] = ""
+            changed = True
+
+    if changed:
+
+        history_df = history_df.reindex(
+            columns=INTERVIEW_HISTORY_COLUMNS
+        )
+
+        history_df.to_csv(
+            INTERVIEW_HISTORY_PATH,
+            index=False
+        )
+
+
+def upsert_interview_history(record):
+    """Insert or update one interview record without duplicating its ID."""
+
+    interview_id = str(
+        record.get("interview_id", "")
+    ).strip()
+
+    if not interview_id:
+        return
+
+    ensure_interview_history_file()
+
+    history_df = pd.read_csv(
+        INTERVIEW_HISTORY_PATH,
+        dtype=str
+    ).fillna("")
+
+    for column in INTERVIEW_HISTORY_COLUMNS:
+
+        if column not in history_df.columns:
+            history_df[column] = ""
+
+    matching = history_df.index[
+        history_df["interview_id"].astype(str) == interview_id
+    ].tolist()
+
+    normalized_record = {
+        key: "" if value is None else str(value)
+        for key, value in record.items()
+        if key in INTERVIEW_HISTORY_COLUMNS
+    }
+
+    if matching:
+
+        row_index = matching[-1]
+
+        for key, value in normalized_record.items():
+            history_df.loc[row_index, key] = value
+
+    else:
+
+        history_df = pd.concat(
+            [
+                history_df,
+                pd.DataFrame(
+                    [normalized_record],
+                    columns=INTERVIEW_HISTORY_COLUMNS
+                )
+            ],
+            ignore_index=True
+        )
+
+    history_df = history_df.reindex(
+        columns=INTERVIEW_HISTORY_COLUMNS
+    )
+
+    history_df.to_csv(
+        INTERVIEW_HISTORY_PATH,
+        index=False
+    )
+
+
+def current_feature_store_path():
+    """Return the feature store belonging to the active collection mode."""
+
+    if COLLECTION_MODE == "FINAL":
+        return os.path.join("data", "evaluation_features.csv")
+
+    if COLLECTION_MODE == "PILOT":
+        return os.path.join("data", "pilot_evaluation_features.csv")
+
+    return os.path.join(
+        "data",
+        "development_evaluation_features.csv"
+    )
 
 
 def ensure_datasets():
@@ -935,10 +1083,30 @@ def start_interview():
 
 
     # --------------------------------------------------------
-    # CLEAN SESSION
+    # CLEAN SESSION AND CREATE UNIQUE INTERVIEW ID
     # --------------------------------------------------------
 
     session.clear()
+
+    interview_started_at = datetime.now().isoformat(
+        timespec="seconds"
+    )
+
+    interview_timestamp = datetime.now().strftime(
+        "%Y%m%d_%H%M%S_%f"
+    )
+
+    interview_id = (
+        f"AEGIE_INT_{participant_id}_{interview_timestamp}"
+    )
+
+    session[
+        "interview_id"
+    ] = interview_id
+
+    session[
+        "interview_started_at"
+    ] = interview_started_at
 
     session[
         "participant_id"
@@ -983,6 +1151,33 @@ def start_interview():
 
 
     reset_agent_session_status()
+
+    try:
+
+        upsert_interview_history({
+            "interview_id": interview_id,
+            "participant_id": participant_id,
+            "job_role": job_role,
+            "collection_mode": COLLECTION_MODE,
+            "dataset_path": DATASET_PATH,
+            "feature_store_path": current_feature_store_path(),
+            "started_at": interview_started_at,
+            "completed_at": "",
+            "response_count": 0,
+            "expected_count": get_interview_question_limit(),
+            "status": "IN_PROGRESS",
+            "stt_status": session.get("last_stt_status", "NOT_RUN"),
+            "evaluation_status": session.get("last_evaluation_status", "NOT_RUN"),
+            "adaptive_status": session.get("last_adaptive_status", "NOT_RUN"),
+            "feedback_status": session.get("last_feedback_status", "NOT_RUN"),
+        })
+
+    except Exception as error:
+
+        print(
+            "Interview history initialization warning:",
+            str(error)
+        )
 
 
     print()
@@ -1319,6 +1514,87 @@ def interview():
 # RESEARCH RESULTS DASHBOARD
 # ============================================================
 
+@app.route("/history", methods=["GET"])
+def interview_history():
+    """List interview attempts for a participant ID."""
+
+    participant_id = request.args.get(
+        "participant_id",
+        ""
+    ).strip().upper()
+
+    if not participant_id and "participant_id" in session:
+        participant_id = str(
+            session.get("participant_id", "")
+        ).upper()
+
+    interviews = []
+    searched = bool(participant_id)
+
+    try:
+
+        ensure_interview_history_file()
+
+        history_df = pd.read_csv(
+            INTERVIEW_HISTORY_PATH,
+            dtype=str
+        ).fillna("")
+
+        if participant_id:
+
+            if not valid_participant_id(participant_id):
+                return (
+                    "Invalid participant ID. "
+                    + participant_id_requirement(),
+                    400
+                )
+
+            matching_df = history_df[
+                history_df["participant_id"].astype(str).str.upper()
+                == participant_id
+            ].copy()
+
+            if not matching_df.empty:
+
+                matching_df = matching_df.sort_values(
+                    "started_at",
+                    ascending=False
+                )
+
+                for _, row in matching_df.iterrows():
+
+                    interviews.append({
+                        "interview_id": row.get("interview_id", ""),
+                        "participant_id": row.get("participant_id", ""),
+                        "job_role": row.get("job_role", ""),
+                        "collection_mode": row.get("collection_mode", ""),
+                        "started_at": row.get("started_at", ""),
+                        "completed_at": row.get("completed_at", ""),
+                        "response_count": row.get("response_count", "0"),
+                        "expected_count": row.get("expected_count", ""),
+                        "status": row.get("status", "UNKNOWN"),
+                    })
+
+    except Exception as error:
+
+        print(
+            "Interview history read error:",
+            str(error)
+        )
+
+        return (
+            "Unable to load interview history.",
+            500
+        )
+
+    return render_template(
+        "history.html",
+        participant_id=participant_id,
+        interviews=interviews,
+        searched=searched,
+    )
+
+
 @app.route(
     "/results"
 )
@@ -1336,59 +1612,140 @@ def results():
     Nothing is fabricated for display.
     """
 
-    if "participant_id" not in session:
+    requested_interview_id = request.args.get(
+        "interview_id",
+        ""
+    ).strip()
 
-        return redirect(
-            url_for(
-                "home"
+    is_historical = bool(requested_interview_id)
+    history_record = {}
+
+    if is_historical:
+
+        try:
+
+            ensure_interview_history_file()
+
+            history_df = pd.read_csv(
+                INTERVIEW_HISTORY_PATH,
+                dtype=str
+            ).fillna("")
+
+            matching_history = history_df[
+                history_df["interview_id"].astype(str)
+                == requested_interview_id
+            ]
+
+            if matching_history.empty:
+                return "Interview history record not found.", 404
+
+            history_record = matching_history.iloc[-1].to_dict()
+            session_participant_id = str(
+                session.get("participant_id", "")
+            ).strip()
+
+            history_participant_id = str(
+                history_record.get("participant_id", "")
+            ).strip()
+
+            if not session_participant_id:
+                return redirect(url_for("home"))
+
+            if session_participant_id != history_participant_id:
+                return "Access denied: interview does not belong to this session.", 403
+
+        except Exception as error:
+
+            print(
+                "Historical interview lookup error:",
+                str(error)
             )
-        )
 
+            return "Unable to load historical interview metadata.", 500
 
-    sample_ids = session.get(
-        "current_interview_sample_ids",
-        []
-    )
+        display_participant_id = history_record.get("participant_id", "")
+        display_job_role = history_record.get("job_role", "")
+        display_collection_mode = history_record.get(
+            "collection_mode",
+            COLLECTION_MODE
+        ) or COLLECTION_MODE
+        result_dataset_path = history_record.get(
+            "dataset_path",
+            DATASET_PATH
+        ) or DATASET_PATH
 
+        result_statuses = {
+            "stt": history_record.get("stt_status", "NOT_RECORDED"),
+            "evaluation": history_record.get("evaluation_status", "NOT_RECORDED"),
+            "adaptive": history_record.get("adaptive_status", "NOT_RECORDED"),
+            "feedback": history_record.get("feedback_status", "NOT_RECORDED"),
+        }
 
-    if not sample_ids:
+        try:
+            expected_count = int(float(history_record.get("expected_count", 0)))
+        except (TypeError, ValueError):
+            expected_count = get_interview_question_limit()
 
-        return (
-            """
-            <h2>No current interview results are available.</h2>
-            <p>
-            Start and save at least one interview response first.
-            </p>
-            <a href="/">Return Home</a>
-            """,
-            400
-        )
-
-
-    # --------------------------------------------------------
-    # ACTIVE FEATURE STORE PATH
-    # --------------------------------------------------------
-
-    if COLLECTION_MODE == "FINAL":
-
-        feature_store_path = os.path.join(
-            "data",
-            "evaluation_features.csv"
-        )
-
-    elif COLLECTION_MODE == "PILOT":
-
-        feature_store_path = os.path.join(
-            "data",
-            "pilot_evaluation_features.csv"
-        )
+        sample_ids = []
 
     else:
 
+        if "participant_id" not in session:
+
+            return redirect(
+                url_for(
+                    "home"
+                )
+            )
+
+        display_participant_id = session.get("participant_id", "")
+        display_job_role = session.get("job_role", "")
+        display_collection_mode = COLLECTION_MODE
+        result_dataset_path = DATASET_PATH
+        expected_count = get_interview_question_limit()
+
+        result_statuses = {
+            "stt": session.get("last_stt_status", "NOT_RUN"),
+            "evaluation": session.get("last_evaluation_status", "NOT_RUN"),
+            "adaptive": session.get("last_adaptive_status", "NOT_RUN"),
+            "feedback": session.get("last_feedback_status", "NOT_RUN"),
+        }
+
+        sample_ids = session.get(
+            "current_interview_sample_ids",
+            []
+        )
+
+        if not sample_ids:
+
+            return (
+                """
+                <h2>No current interview results are available.</h2>
+                <p>Start and save at least one interview response first.</p>
+                <a href="/">Return Home</a>
+                """,
+                400
+            )
+
+    # --------------------------------------------------------
+    # FEATURE STORE PATH FOR THIS INTERVIEW
+    # --------------------------------------------------------
+
+    if display_collection_mode == "FINAL":
+        feature_store_path = os.path.join("data", "evaluation_features.csv")
+    elif display_collection_mode == "PILOT":
+        feature_store_path = os.path.join("data", "pilot_evaluation_features.csv")
+    else:
         feature_store_path = os.path.join(
             "data",
             "development_evaluation_features.csv"
         )
+
+    if is_historical:
+        feature_store_path = history_record.get(
+            "feature_store_path",
+            feature_store_path
+        ) or feature_store_path
 
 
     # --------------------------------------------------------
@@ -1396,7 +1753,7 @@ def results():
     # --------------------------------------------------------
 
     if not os.path.isfile(
-        DATASET_PATH
+        result_dataset_path
     ):
 
         return (
@@ -1408,7 +1765,7 @@ def results():
     try:
 
         dataset_df = pd.read_csv(
-            DATASET_PATH
+            result_dataset_path
         )
 
     except Exception as error:
@@ -1438,6 +1795,27 @@ def results():
         str
     )
 
+    if is_historical:
+
+        if "interview_id" not in dataset_df.columns:
+            return (
+                "This dataset does not contain interview IDs. "
+                "Historical results are unavailable for this record.",
+                404
+            )
+
+        historical_rows = dataset_df[
+            dataset_df["interview_id"].astype(str)
+            == requested_interview_id
+        ]
+
+        sample_ids = historical_rows["sample_id"].astype(str).tolist()
+
+    if not sample_ids:
+        return (
+            "No saved responses were found for this interview.",
+            404 if is_historical else 400
+        )
 
     sample_ids = [
         str(
@@ -1919,21 +2297,59 @@ def results():
         })
 
 
+    if not is_historical:
+
+        response_total = len(responses)
+        is_complete = response_total >= expected_count
+
+        try:
+
+            upsert_interview_history({
+                "interview_id": session.get("interview_id", ""),
+                "participant_id": display_participant_id,
+                "job_role": display_job_role,
+                "collection_mode": COLLECTION_MODE,
+                "dataset_path": DATASET_PATH,
+                "feature_store_path": current_feature_store_path(),
+                "started_at": session.get("interview_started_at", ""),
+                "completed_at": (
+                    datetime.now().isoformat(timespec="seconds")
+                    if is_complete else ""
+                ),
+                "response_count": response_total,
+                "expected_count": expected_count,
+                "status": "COMPLETED" if is_complete else "INCOMPLETE",
+                "stt_status": result_statuses["stt"],
+                "evaluation_status": result_statuses["evaluation"],
+                "adaptive_status": result_statuses["adaptive"],
+                "feedback_status": result_statuses["feedback"],
+            })
+
+        except Exception as error:
+
+            print(
+                "Interview history completion warning:",
+                str(error)
+            )
+
+
     return render_template(
         "results.html",
 
         participant_id=
-            session.get(
-                "participant_id"
-            ),
+            display_participant_id,
 
         job_role=
-            session.get(
-                "job_role"
-            ),
+            display_job_role,
 
         collection_mode=
-            COLLECTION_MODE,
+            display_collection_mode,
+
+        historical_view=
+            is_historical,
+
+        interview_id=
+            requested_interview_id if is_historical else session.get("interview_id", ""),
 
         response_count=
             len(
@@ -1941,7 +2357,7 @@ def results():
             ),
 
         expected_count=
-            get_interview_question_limit(),
+            expected_count,
 
         avg_wpm=
             avg_wpm,
@@ -1956,28 +2372,16 @@ def results():
             avg_semantic_mean,
 
         stt_status=
-            session.get(
-                "last_stt_status",
-                "NOT_RUN"
-            ),
+            result_statuses["stt"],
 
         evaluation_status=
-            session.get(
-                "last_evaluation_status",
-                "NOT_RUN"
-            ),
+            result_statuses["evaluation"],
 
         adaptive_status=
-            session.get(
-                "last_adaptive_status",
-                "NOT_RUN"
-            ),
+            result_statuses["adaptive"],
 
         feedback_status=
-            session.get(
-                "last_feedback_status",
-                "NOT_RUN"
-            ),
+            result_statuses["feedback"],
 
         comparison_rows=
             comparison_rows,
@@ -2496,6 +2900,9 @@ def save_audio():
 
         "sample_id":
             sample_id,
+
+        "interview_id":
+            session.get("interview_id", ""),
 
         "participant_id":
             participant_id,
@@ -3396,6 +3803,32 @@ def save_audio():
         "current_interview_sample_ids"
     ] = current_interview_sample_ids
 
+    try:
+
+        upsert_interview_history({
+            "interview_id": session.get("interview_id", ""),
+            "participant_id": participant_id,
+            "job_role": job_role,
+            "collection_mode": COLLECTION_MODE,
+            "dataset_path": DATASET_PATH,
+            "feature_store_path": current_feature_store_path(),
+            "started_at": session.get("interview_started_at", ""),
+            "response_count": len(current_interview_sample_ids),
+            "expected_count": get_interview_question_limit(),
+            "status": "IN_PROGRESS",
+            "stt_status": session.get("last_stt_status", "NOT_RUN"),
+            "evaluation_status": session.get("last_evaluation_status", "NOT_RUN"),
+            "adaptive_status": session.get("last_adaptive_status", "NOT_RUN"),
+            "feedback_status": session.get("last_feedback_status", "NOT_RUN"),
+        })
+
+    except Exception as error:
+
+        print(
+            "Interview history update warning:",
+            str(error)
+        )
+
 
     # ========================================================
     # ADVANCE QUESTION NUMBER
@@ -3718,6 +4151,79 @@ def save_audio():
 # ============================================================
 # START APPLICATION
 # ============================================================
+# ============================================================
+# PHASE II RESEARCH DASHBOARD
+# ============================================================
+
+@app.route("/research-dashboard")
+def research_dashboard():
+
+    def load_csv(filename):
+        path = os.path.join("data", filename)
+        if os.path.exists(path):
+            return pd.read_csv(path)
+        return pd.DataFrame()
+
+    responses = load_csv("development_dataset.csv")
+    features = load_csv("development_evaluation_features.csv")
+    annotations = load_csv("ai_annotations_v2.csv")
+    ratings = load_csv("ai_reference_ratings.csv")
+    total_ai_reference_ratings = (
+        int((ratings["annotation_source"] == "AI_REFERENCE").sum())
+        if "annotation_source" in ratings.columns else len(ratings)
+    )
+
+    total_responses = len(responses)
+
+    total_participants = (
+        responses["participant_id"].nunique()
+        if "participant_id" in responses.columns else 0
+    )
+
+    total_ai_annotations = len(annotations)
+    total_features = len(features)
+
+    pending_annotations = (
+        int((annotations["human_review_status"] == "PENDING").sum())
+        if "human_review_status" in annotations.columns else 0
+    )
+
+    human_scores = (
+        int(annotations["human_score"].notna().sum())
+        if "human_score" in annotations.columns else 0
+    )
+
+    calibrated_scores = (
+        int(annotations["calibrated_score"].notna().sum())
+        if "calibrated_score" in annotations.columns else 0
+    )
+
+    ai_annotation_status = "AI GENERATED"
+    human_review_status = "PENDING"
+    feature_status = "AVAILABLE"
+
+    calibration_status = (
+        "PENDING - HUMAN VALIDATION REQUIRED"
+    )
+
+    mlflow_status = "CONFIGURED - SERVER UNAVAILABLE"
+
+    return render_template(
+        "research_dashboard.html",
+        total_responses=total_responses,
+        total_participants=total_participants,
+        total_ai_annotations=total_ai_annotations,
+        total_features=total_features,
+        ai_annotation_status=ai_annotation_status,
+        human_review_status=human_review_status,
+        feature_status=feature_status,
+        calibration_status=calibration_status,
+        mlflow_status=mlflow_status,
+        pending_annotations=pending_annotations,
+        human_scores=human_scores,
+        total_ai_reference_ratings=total_ai_reference_ratings,
+        calibrated_scores=calibrated_scores
+    )
 
 if __name__ == "__main__":
 

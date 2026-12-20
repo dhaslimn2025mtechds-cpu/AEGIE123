@@ -21,6 +21,7 @@ body {
     color: #172033;
 }
 
+.app-shell{display:flex;min-height:100vh}.aegie-sidebar{width:255px;min-width:255px;background:#101d35;color:white;min-height:100vh;padding:28px 18px;display:flex;flex-direction:column}.sidebar-brand{display:flex;align-items:center;gap:12px;padding:5px 8px 35px}.brand-logo{width:43px;height:43px;background:#3568d4;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:bold}.sidebar-brand h2{margin:0;font-size:21px}.sidebar-brand p{margin:5px 0 0;color:#aab7cc;font-size:11px}.sidebar-section{color:#8393ad;font-size:11px;font-weight:bold;letter-spacing:1.2px;padding:0 12px 13px}.sidebar-nav{display:flex;flex-direction:column;gap:7px}.sidebar-nav a{display:flex;align-items:center;gap:13px;padding:13px 14px;color:#c6d0df;text-decoration:none;border-radius:8px;font-size:14px}.sidebar-nav a:hover{background:#1d3152;color:white}.sidebar-nav a.active{background:#2856a6;color:white;font-weight:bold}.nav-icon{width:20px;text-align:center;font-size:19px}.sidebar-footer{margin-top:auto;padding:20px 8px 5px;border-top:1px solid #293a55;display:flex;align-items:center;gap:10px}.sidebar-footer strong{display:block;font-size:12px}.sidebar-footer small{display:block;margin-top:5px;color:#aab7cc;font-size:10px}.footer-indicator{width:9px;height:9px;background:#36c98f;border-radius:50%}.main-content{flex:1;min-width:0}.main-content .topbar{width:100%}.main-content .container{width:100%;max-width:1240px}@media(max-width:850px){.aegie-sidebar{width:210px;min-width:210px}}@media(max-width:650px){.app-shell{flex-direction:column}.aegie-sidebar{width:100%;min-width:0;min-height:auto;padding:15px}.sidebar-brand{padding-bottom:15px}.sidebar-nav{display:grid;grid-template-columns:repeat(2,1fr)}.sidebar-footer{display:none}.main-content .container{padding-left:15px;padding-right:15px}}
 .topbar {
     background: linear-gradient(135deg,#0f172a,#10233f,#16345d);
     color: white;
@@ -1104,6 +1105,9 @@ h2 {
 </head>
 
 <body>
+<div class="app-shell">
+{% include "sidebar.html" %}
+<main class="main-content">
     <div class="topbar">
 
     <div class="topbar-inner">
@@ -4552,6 +4556,8 @@ document
 </script>
 
 
+</main>
+</div>
 </body>
 
 </html>
