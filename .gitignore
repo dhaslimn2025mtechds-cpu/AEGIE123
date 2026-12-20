@@ -46,3 +46,17 @@ data/pilot_dataset.csv
 data/dataset.csvmlflow.db
 data/dataset.csv
 /mlflow.db
+
+# Local AI-generated research annotations and review data
+data/ai_annotations.csv
+data/ai_annotations_v2.csv
+data/ai_reference_ratings.csv
+data/asr_review_log.csv
+
+# Local backup files
+app.py.before_research_dashboard.bak
+app.py.before_transcript_quality_api.bak
+data/development_dataset.csv.before_transcript_recovery.bak
+templates/results.html.before_label_clarification.bak
+templates/results.html.before_threshold_wording.bak
+src/ai_annotation_ds_e03_backup.py

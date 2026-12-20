@@ -10,7 +10,7 @@ aegie_env/
 venv/
 .venv/
 
-models/
+
 audio/
 
 data/development_dataset.csv

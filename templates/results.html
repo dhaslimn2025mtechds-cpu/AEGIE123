@@ -2668,7 +2668,7 @@ h2 {
             <div class="demo-icon">🧠</div>
 
             <div class="demo-label">
-                Technical Correctness
+                Technical Semantic Evidence
             </div>
 
             <div
@@ -2697,7 +2697,7 @@ h2 {
             <div class="demo-icon">🎯</div>
 
             <div class="demo-label">
-                Relevance
+                Answer Relevance
             </div>
 
             <div
@@ -2726,7 +2726,7 @@ h2 {
             <div class="demo-icon">📚</div>
 
             <div class="demo-label">
-                Concept Coverage
+                Reference Concept Coverage
             </div>
 
             <div
@@ -2755,7 +2755,7 @@ h2 {
             <div class="demo-icon">🎙</div>
 
             <div class="demo-label">
-                Communication Clarity
+                Speech Communication Indicators
             </div>
 
             <div
@@ -2797,10 +2797,10 @@ h2 {
 
             <div class="research-note">
                 Weighting:
-                30% Technical Correctness +
-                30% Relevance +
-                25% Concept Coverage +
-                15% Communication Clarity.
+                30% Technical Semantic Evidence +
+                30% Answer Relevance +
+                25% Reference Concept Coverage +
+                15% Speech Communication Indicators.
             </div>
 
         </div>
@@ -2809,7 +2809,7 @@ h2 {
         <div class="demo-result-panel">
 
             <div class="demo-label">
-                Student Demo Result
+                Development Evaluation Outcome
             </div>
 
             <div
@@ -2831,7 +2831,7 @@ h2 {
 
         <strong>Development demo only:</strong>
 
-        PASS / FAIL is shown only as a prototype classroom/demo rule.
+        The threshold outcome is shown only as a prototype classroom/demo rule.
         It is not a validated competency decision, hiring decision,
         recruitment recommendation, or calibrated interview result.
         Human annotation, calibration, and held-out validation are
@@ -4397,7 +4397,7 @@ function calculateDemoEvaluation() {
     ) {
 
         resultElement.textContent =
-            "PASS";
+            "DEVELOPMENT THRESHOLD MET";
 
         resultElement.className =
             "demo-result-badge demo-pass";
@@ -4405,7 +4405,7 @@ function calculateDemoEvaluation() {
     else {
 
         resultElement.textContent =
-            "FAIL";
+            "DEVELOPMENT THRESHOLD NOT MET";
 
         resultElement.className =
             "demo-result-badge demo-fail";

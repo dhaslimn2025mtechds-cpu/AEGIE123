@@ -20,6 +20,11 @@
 
 import os
 
+try:
+    from .transcript_quality import assess_transcript_quality
+except ImportError:
+    from transcript_quality import assess_transcript_quality
+
 
 # ============================================================
 # PACKAGE-SAFE IMPORT
@@ -54,16 +59,22 @@ def _result(
     status,
     transcript=None,
     engine=None,
-    error=None
+    error=None,
+    quality=None
 ):
 
-    return {
+    result = {
         "success": success,
         "status": status,
         "transcript": transcript,
         "engine": engine,
         "error": error
     }
+
+    if quality is not None:
+        result["quality"] = quality
+
+    return result
 
 
 # ============================================================
@@ -292,7 +303,8 @@ def transcribe_audio(audio_path):
             status="TRANSCRIPTION_READY",
             transcript=transcript,
             engine=engine,
-            error=None
+            error=None,
+            quality=assess_transcript_quality(transcript)
         )
 
     # STT unavailable / failed

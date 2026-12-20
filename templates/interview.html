@@ -631,6 +631,12 @@ audio{
 
             </div>
 
+            <div
+                id="transcriptQualityWarning"
+                class="note"
+                style="display:none">
+            </div>
+
         </div>
 
     </div>
@@ -1492,6 +1498,22 @@ async function saveRecording() {
             result.quality_status
             ||
             "—";
+
+        // Transcript-quality advisory; does not affect evaluation scores.
+        const transcriptWarning = document.getElementById("transcriptQualityWarning");
+        transcriptWarning.style.display = "none";
+        transcriptWarning.innerText = "";
+
+        if (result.transcript_review_required === true) {
+            const warnings = Array.isArray(result.transcript_quality_warnings)
+                ? result.transcript_quality_warnings
+                : [];
+
+            transcriptWarning.innerText =
+                "Heuristic review warning — manual audio review recommended. " +
+                warnings.join(" ");
+            transcriptWarning.style.display = "block";
+        }
 
         document.getElementById(
             "result"

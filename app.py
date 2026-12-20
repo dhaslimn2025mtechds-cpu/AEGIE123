@@ -2367,6 +2367,14 @@ def save_audio():
     )
 
 
+    # Transcript-quality advisory metadata.
+    # This does not modify the transcript or evaluation scores.
+    transcript_quality = (
+        stt_result.get("quality")
+        or {}
+    )
+
+
     session[
         "last_stt_status"
     ] = stt_status
@@ -3633,6 +3641,20 @@ def save_audio():
         "quality_status":
             quality_result["status"],
 
+        # Separate transcript-quality advisory fields.
+        "transcript_quality_status":
+            transcript_quality.get("quality_status"),
+
+        "transcript_review_required":
+            transcript_quality.get("review_required"),
+
+        "transcript_quality_warnings":
+            transcript_quality.get("warnings", []),
+
+        "transcript_word_count":
+            transcript_quality.get("word_count"),
+
+
         # Engineering latency evidence for this response.
         "stt_processing_sec":
             timing_record.get(
@@ -3799,7 +3821,7 @@ if __name__ == "__main__":
 
     print()
     print(
-        "Open: http://127.0.0.1:5000"
+        "Open: http://127.0.0.1:5001"
     )
 
     print("=" * 55)
@@ -3807,7 +3829,7 @@ if __name__ == "__main__":
 
     app.run(
         host="0.0.0.0",
-        port=5000,
+        port=5001,
         debug=False,
         use_reloader=False,
         threaded=True
